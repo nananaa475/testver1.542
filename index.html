@@ -1,0 +1,2434 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="뽀모도로 타이머" />
+  <title>뽀모도로 학습 타이머</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-black: #000000;
+      --bg-panel: #060b14;
+      --bg-subpanel: #09111f;
+      --bg-btn: #0a1424;
+      --bg-cal-head: #0a1426;
+      --blue-main: #3298f8;
+      --blue-bright: #5cb3ff;
+      --blue-soft: #9bc9ff;
+      --blue-border: rgba(50, 152, 248, 0.36);
+      --blue-border-strong: rgba(50, 152, 248, 0.72);
+      --text-white: #f8fafc;
+      --text-main: #ffffff;
+      --text-sub: #9bc9ff;
+      --text-body: #cbd5e1;
+      --text-muted: #7c8da6;
+      --cal-zero-text: #64748b;
+      --dial-num-color: #8bb8f8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Nanum Gothic', sans-serif !important;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-black);
+      color: var(--text-white);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 타이머 메인 뷰 */
+    .timer-view {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      background-color: var(--bg-black);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-top: max(42px, calc(env(safe-area-inset-top) + 24px));
+      padding-bottom: max(30px, calc(env(safe-area-inset-bottom) + 16px));
+      padding-left: max(22px, env(safe-area-inset-left));
+      padding-right: max(22px, env(safe-area-inset-right));
+      overflow: hidden;
+    }
+
+    .timer-view.hidden {
+      display: none;
+    }
+
+    /* 상단 바 */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      z-index: 10;
+    }
+
+    .close-x-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      border: 1px solid var(--blue-border);
+      background: var(--bg-panel);
+      color: var(--text-sub);
+      font-size: 18px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .close-x-btn:active {
+      background: var(--bg-subpanel);
+      border-color: var(--blue-bright);
+      transform: scale(0.95);
+    }
+
+    .sound-group {
+      display: inline-flex;
+      align-items: center;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid var(--blue-border);
+      background: var(--bg-panel);
+      overflow: hidden;
+    }
+
+    .sound-btn {
+      height: 100%;
+      padding: 0 15px;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .sound-btn:active {
+      background: rgba(50, 152, 248, 0.16);
+    }
+
+    .sound-btn.unmuted {
+      color: var(--text-main);
+      background: rgba(50, 152, 248, 0.24);
+    }
+
+    .sound-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--blue-border);
+    }
+
+    /* 중앙 원형 다이얼 */
+    .dial-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 0;
+    }
+
+    .dial-wrapper {
+      width: min(76vh, 84vw, 720px);
+      height: min(76vh, 84vw, 720px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    .dial-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      cursor: pointer;
+    }
+
+    .dial-number {
+      fill: var(--dial-num-color);
+      font-size: 16px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    /* 하단 영역 */
+    .bottom-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: end;
+      width: 100%;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .bottom-left {
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      padding-bottom: 6px;
+    }
+
+    .stats-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-body);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .stats-link-btn:active {
+      opacity: 0.7;
+    }
+
+    .stats-blue-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--blue-main);
+      box-shadow: 0 0 8px rgba(50, 152, 248, 0.85);
+    }
+
+    /* 하단 중앙: 세션 표시 알약 + 1사이클(8단계) 캡슐 바 */
+    .bottom-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 2px;
+    }
+
+    .session-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 40px;
+      padding: 0 24px;
+      border-radius: 999px;
+      border: 1.5px solid var(--blue-main);
+      background: var(--bg-panel);
+      color: var(--text-sub);
+      font-size: 14.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      box-shadow: 0 0 14px rgba(50, 152, 248, 0.25);
+    }
+
+    .step-bars-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--bg-subpanel);
+      border: 1px solid rgba(50, 152, 248, 0.32);
+    }
+
+    .step-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: #252c38;
+      border: 1px solid rgba(155, 201, 255, 0.12);
+      cursor: pointer;
+      transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
+    }
+
+    .step-bar.type-focus {
+      width: 24px;
+    }
+
+    .step-bar.type-short-break {
+      width: 13px;
+    }
+
+    .step-bar.type-long-break {
+      width: 18px;
+    }
+
+    .step-bar:active {
+      transform: scaleY(1.25);
+    }
+
+    .step-bar.done {
+      background: var(--blue-main);
+      border-color: var(--blue-main);
+    }
+
+    .step-bar.active {
+      background: #7cc0ff;
+      border-color: #a8d4ff;
+      box-shadow: 0 0 8px rgba(124, 192, 255, 0.85);
+    }
+
+    .step-capsule-divider {
+      width: 1px;
+      height: 11px;
+      margin: 0 2px;
+      background: rgba(50, 152, 248, 0.28);
+    }
+
+    .step-count-badge {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      padding-left: 1px;
+    }
+
+    /* 우측 하단 컨트롤 패널 */
+    .bottom-right {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .control-panel {
+      width: 312px;
+      max-width: 100%;
+      background: var(--bg-panel);
+      border: 1px solid var(--blue-border);
+      border-radius: 18px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .auto-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--bg-subpanel);
+      border: 1px solid rgba(50, 152, 248, 0.24);
+    }
+
+    .auto-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-body);
+      letter-spacing: -0.01em;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--bg-btn);
+      border: 1px solid var(--blue-border);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: var(--blue-main);
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background-color: rgba(50, 152, 248, 0.24);
+      border-color: var(--blue-main);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+      background-color: #7cc0ff;
+    }
+
+    .action-buttons {
+      display: grid;
+      grid-template-columns: 50px 1fr 50px;
+      gap: 9px;
+      align-items: center;
+    }
+
+    .icon-action-btn {
+      height: 46px;
+      border-radius: 12px;
+      border: 1px solid var(--blue-border);
+      background: var(--bg-btn);
+      color: var(--blue-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .icon-action-btn:active {
+      background: var(--bg-subpanel);
+      border-color: var(--blue-bright);
+      transform: scale(0.96);
+    }
+
+    .primary-start-btn {
+      height: 46px;
+      border-radius: 12px;
+      border: none;
+      background: var(--blue-main);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(50, 152, 248, 0.32);
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .primary-start-btn:active {
+      transform: scale(0.98);
+    }
+
+    .primary-start-btn.running {
+      background: #1d74cc;
+    }
+
+    /* =========================================================
+       오늘의 통계 화면
+       ========================================================= */
+    .stats-view {
+      display: none;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--bg-black);
+      color: var(--text-white);
+      padding-top: max(42px, calc(env(safe-area-inset-top) + 24px));
+      padding-bottom: max(34px, calc(env(safe-area-inset-bottom) + 16px));
+      padding-left: max(22px, env(safe-area-inset-left));
+      padding-right: max(22px, env(safe-area-inset-right));
+      overflow-y: auto;
+    }
+
+    .stats-view.open {
+      display: block;
+    }
+
+    .stats-container {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .stats-nav-top {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .back-timer-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--blue-border);
+      background: var(--bg-panel);
+      color: var(--text-sub);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .back-timer-btn:active {
+      background: var(--bg-subpanel);
+    }
+
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-heading {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-sub);
+      letter-spacing: -0.01em;
+    }
+
+    .today-trend-box {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      border: 2px solid var(--blue-main);
+      border-radius: 14px;
+      background: var(--bg-panel);
+      min-height: 118px;
+      overflow: hidden;
+    }
+
+    .trend-col {
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .trend-col + .trend-col {
+      border-left: 2px solid var(--blue-main);
+    }
+
+    .box-sub-label {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+
+    .trend-time-big {
+      font-size: clamp(28px, 4.6vw, 42px);
+      font-weight: 800;
+      color: var(--text-main);
+      text-align: center;
+      margin: auto 0;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+
+    .trend-time-mid {
+      font-size: clamp(22px, 3.8vw, 30px);
+      font-weight: 800;
+      color: var(--text-body);
+      text-align: center;
+      margin: auto 0;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+
+    .month-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .month-switch-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .month-nav-box {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--blue-main);
+      background: var(--bg-panel);
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .month-nav-box:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .month-nav-box:not(:disabled):active {
+      background: var(--bg-subpanel);
+    }
+
+    .cal-table-wrap {
+      border: 2px solid var(--blue-main);
+      border-radius: 14px;
+      background: var(--bg-panel);
+      overflow: hidden;
+    }
+
+    .cal-weekdays-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-bottom: 2px solid var(--blue-main);
+      background: var(--bg-cal-head);
+    }
+
+    .cal-weekday-cell {
+      padding: 9px 4px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+
+    .cal-weekday-cell + .cal-weekday-cell {
+      border-left: 1.5px solid var(--blue-border);
+    }
+
+    .cal-days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+    }
+
+    .cal-day-box {
+      min-height: 68px;
+      padding: 6px 5px 8px;
+      border-right: 1.5px solid var(--blue-border);
+      border-bottom: 1.5px solid var(--blue-border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .cal-day-box:nth-child(7n) {
+      border-right: none;
+    }
+
+    .cal-day-box.last-row {
+      border-bottom: none;
+    }
+
+    .cal-day-box.empty {
+      cursor: default;
+      background: rgba(0, 0, 0, 0.08);
+    }
+
+    .cal-day-box.today {
+      background: rgba(50, 152, 248, 0.14);
+    }
+
+    .cal-day-box.has-study {
+      background: rgba(50, 152, 248, 0.22);
+    }
+
+    .cal-date-top {
+      text-align: right;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+
+    .cal-time-bottom {
+      text-align: center;
+      font-size: clamp(13.5px, 2vw, 17.5px);
+      font-weight: 800;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      margin: auto 0;
+      word-break: keep-all;
+    }
+
+    .cal-day-box.zero-val .cal-time-bottom {
+      color: var(--cal-zero-text);
+    }
+
+    .month-total-box {
+      border: 2px solid var(--blue-main);
+      border-radius: 14px;
+      background: var(--bg-panel);
+      padding: 14px 18px;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .total-big-value {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 800;
+      color: var(--text-main);
+      text-align: center;
+      margin: auto 0;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+
+    .year-totals-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border: 2px solid var(--blue-main);
+      border-radius: 14px;
+      background: var(--bg-panel);
+      min-height: 106px;
+      overflow: hidden;
+    }
+
+    .year-col {
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .year-col + .year-col {
+      border-left: 2px solid var(--blue-main);
+    }
+
+    .year-value {
+      font-size: clamp(22px, 3.8vw, 32px);
+      font-weight: 800;
+      color: var(--text-main);
+      text-align: center;
+      margin: auto 0;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+
+    /* 통계 하단 컨트롤 바 */
+    .stats-bottom-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-top: 2px;
+      padding-bottom: 14px;
+    }
+
+    .stats-bottom-spacer {
+      flex: 1;
+      min-width: 10px;
+    }
+
+    .stats-bottom-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .stats-bottom-right {
+      flex: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .reset-today-btn {
+      position: relative;
+      height: 38px;
+      padding: 0 18px;
+      border-radius: 10px;
+      border: 1.5px solid var(--blue-border-strong);
+      background: var(--bg-panel);
+      color: var(--text-sub);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, transform 0.1s;
+    }
+
+    .reset-today-btn:active {
+      transform: scale(0.97);
+    }
+
+    .reset-today-btn.holding {
+      background: rgba(50, 152, 248, 0.22);
+      color: var(--text-main);
+    }
+
+    .reset-hint-text {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .format-toggle-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--blue-border-strong);
+      background: var(--bg-panel);
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s, transform 0.1s;
+    }
+
+    .format-toggle-btn:active {
+      background: var(--bg-subpanel);
+      color: var(--text-main);
+      transform: scale(0.97);
+    }
+
+    /* 모든 기록 초기화 확인 팝업 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 300;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: #08101e;
+      border: 2px solid var(--blue-main);
+      border-radius: 16px;
+      padding: 24px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.85);
+    }
+
+    .modal-message {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: #ffffff;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      height: 44px;
+      border-radius: 11px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .modal-btn:active {
+      transform: scale(0.97);
+    }
+
+    .modal-btn-yes {
+      border: none;
+      background: var(--blue-main);
+      color: #ffffff;
+    }
+
+    .modal-btn-no {
+      border: 1.5px solid var(--blue-border-strong);
+      background: var(--bg-btn);
+      color: var(--blue-soft);
+    }
+
+    /* =========================================================
+       배경색/글씨색 전환 색상 선택 팝업 (IMG_2399 스타일)
+       ========================================================= */
+    .color-modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #f2f2f7;
+      border-radius: 22px;
+      padding: 16px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
+      color: #1c1c1e;
+    }
+
+    .color-modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .color-modal-cancel {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(28, 28, 30, 0.25);
+      background: #ffffff;
+      color: #3a3a3c;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .color-modal-cancel:active {
+      background: #e5e5ea;
+    }
+
+    .color-modal-save {
+      height: 36px;
+      padding: 0 18px;
+      border-radius: 9px;
+      border: 1.8px solid #1c1c1e;
+      background: #ffffff;
+      color: #1c1c1e;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.12s, transform 0.1s;
+    }
+
+    .color-modal-save:active {
+      background: #e5e5ea;
+      transform: scale(0.96);
+    }
+
+    .color-grid-box {
+      width: 100%;
+      aspect-ratio: 12 / 10;
+      border-radius: 16px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-template-rows: repeat(10, 1fr);
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+    }
+
+    .color-cell {
+      width: 100%;
+      height: 100%;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      position: relative;
+      outline: none;
+    }
+
+    .color-cell.selected {
+      z-index: 3;
+      box-shadow: inset 0 0 0 3px #ffffff, 0 0 0 1.5px #1c1c1e;
+    }
+
+    .color-cell.selected.is-white {
+      box-shadow: inset 0 0 0 3px #1c1c1e, 0 0 0 1.5px #ffffff;
+    }
+
+    .color-modal-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 2px;
+    }
+
+    .color-target-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-target-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(28, 28, 30, 0.25);
+      background: rgba(255, 255, 255, 0.6);
+      color: #1c1c1e;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .color-target-btn.active {
+      background: #ffffff;
+      border: 2px solid #1c1c1e;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    .color-swatch-square {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 1.8px solid #1c1c1e;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .hex-display-pill {
+      height: 40px;
+      padding: 0 15px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1.5px solid rgba(28, 28, 30, 0.16);
+      color: #1c1c1e;
+      font-size: 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.03em;
+    }
+
+    /* 토스트 */
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0a162b;
+      border: 1px solid var(--blue-main);
+      color: #ffffff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 400;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 760px) {
+      .dial-wrapper {
+        width: min(56vh, 88vw);
+        height: min(56vh, 88vw);
+      }
+      .bottom-bar {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      .bottom-left, .bottom-right {
+        justify-content: center;
+        width: 100%;
+      }
+      .control-panel {
+        width: 100%;
+        max-width: 340px;
+      }
+      .stats-bottom-bar {
+        flex-direction: column;
+        align-items: center;
+      }
+      .stats-bottom-spacer {
+        display: none;
+      }
+      .stats-bottom-right {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================================
+       1. 메인 타이머 화면
+       ========================================================= -->
+  <div id="timerView" class="timer-view">
+    <header class="top-bar">
+      <button id="closeAppBtn" class="close-x-btn" title="저장 후 종료">✕</button>
+      <div class="sound-group">
+        <button id="muteToggleBtn" class="sound-btn">음소거됨</button>
+        <div class="sound-divider"></div>
+        <button id="previewSoundBtn" class="sound-btn">미리 듣기</button>
+      </div>
+    </header>
+
+    <main class="dial-stage">
+      <div id="dialWrapper" class="dial-wrapper">
+        <svg id="dialSvg" class="dial-svg" viewBox="0 0 500 500" aria-label="60분 원형 타이머">
+          <path id="sectorPath" d="" fill="#3298f8" />
+          <g id="ticksGroup"></g>
+          <g id="numbersGroup"></g>
+          <g id="knobGroup" transform="translate(250, 64)">
+            <circle cx="0" cy="0" r="10.5" fill="#ffffff" stroke="#3298f8" stroke-width="2.5" />
+          </g>
+        </svg>
+      </div>
+    </main>
+
+    <footer class="bottom-bar">
+      <div class="bottom-left">
+        <button id="openStatsBtn" class="stats-link-btn">
+          <span class="stats-blue-dot"></span>
+          <span>오늘의 통계</span>
+        </button>
+      </div>
+
+      <div class="bottom-center">
+        <div id="sessionPill" class="session-pill">집중공부시간 25:00</div>
+        <div id="stepBarsRow" class="step-bars-row" aria-label="1사이클 8단계 진행현황"></div>
+      </div>
+
+      <div class="bottom-right">
+        <div class="control-panel">
+          <div class="auto-row">
+            <span class="auto-label">종료 후 다음 세션 자동 시작</span>
+            <label class="switch">
+              <input type="checkbox" id="autoNextToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="action-buttons">
+            <button id="resetBtn" class="icon-action-btn" title="초기화" aria-label="초기화">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3298f8" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+              </svg>
+            </button>
+
+            <button id="startPauseBtn" class="primary-start-btn"></button>
+
+            <button id="skipBtn" class="icon-action-btn" title="다음 단계" aria-label="다음 단계">
+              <svg width="22" height="20" viewBox="0 0 24 24" fill="#3298f8">
+                <polygon points="3,6 11,12 3,18" />
+                <polygon points="11,6 19,12 11,18" />
+                <rect x="19.5" y="6" width="2.4" height="12" rx="1" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       2. 오늘의 통계 화면
+       ========================================================= -->
+  <div id="statsView" class="stats-view">
+    <div class="stats-container">
+      <div class="stats-nav-top">
+        <button id="backToTimerBtn" class="back-timer-btn">공부 타이머 →</button>
+      </div>
+
+      <section class="section-block">
+        <h2 class="section-heading">오늘 추세</h2>
+        <div class="today-trend-box">
+          <div class="trend-col">
+            <div class="box-sub-label">공부시간</div>
+            <div id="todayStudyDisplay" class="trend-time-big">-</div>
+          </div>
+          <div class="trend-col">
+            <div class="box-sub-label">휴식시간</div>
+            <div id="todayBreakDisplay" class="trend-time-mid">-</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="month-header-row">
+          <h2 id="monthSectionHeading" class="section-heading">12월 공부 추세</h2>
+          <div class="month-switch-group">
+            <button id="prevMonthBtn" class="month-nav-box">← 11월</button>
+            <button id="nextMonthBtn" class="month-nav-box">1월 →</button>
+          </div>
+        </div>
+
+        <div class="cal-table-wrap">
+          <div class="cal-weekdays-row">
+            <div class="cal-weekday-cell">일</div>
+            <div class="cal-weekday-cell">월</div>
+            <div class="cal-weekday-cell">화</div>
+            <div class="cal-weekday-cell">수</div>
+            <div class="cal-weekday-cell">목</div>
+            <div class="cal-weekday-cell">금</div>
+            <div class="cal-weekday-cell">토</div>
+          </div>
+          <div id="calDaysGrid" class="cal-days-grid"></div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="month-total-box">
+          <div class="box-sub-label">이번 달 총 공부시간</div>
+          <div id="monthTotalDisplay" class="total-big-value">-</div>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="year-totals-box">
+          <div class="year-col">
+            <div class="box-sub-label">2026년 총 공부시간</div>
+            <div id="year2026Display" class="year-value">-</div>
+          </div>
+          <div class="year-col">
+            <div class="box-sub-label">2027년 총 공부시간</div>
+            <div id="year2027Display" class="year-value">-</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="stats-bottom-bar">
+        <div class="stats-bottom-spacer"></div>
+        <div class="stats-bottom-center">
+          <button id="resetAllOrTodayBtn" class="reset-today-btn">기록 초기화</button>
+          <div class="reset-hint-text">한 번 누르면 오늘 기록 초기화 · 2초간 꾹 누르면 전체 기록 초기화</div>
+        </div>
+        <div class="stats-bottom-right">
+          <button id="toggleFormatBtn" class="format-toggle-btn">시간·분 ↔ 00:00 전환</button>
+          <button id="openColorPickerBtn" class="format-toggle-btn">배경색/글씨색 전환</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모든 기록 초기화 확인 팝업 -->
+  <div id="resetAllModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-message">모든 기록을 초기화하겠습니까?</div>
+      <div class="modal-actions">
+        <button id="confirmResetAllYes" class="modal-btn modal-btn-yes">예</button>
+        <button id="confirmResetAllNo" class="modal-btn modal-btn-no">아니요</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 배경색 / 글씨색 선택 팝업 -->
+  <div id="colorPickerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="배경색 및 글씨색 선택">
+    <div class="color-modal-card">
+      <div class="color-modal-top">
+        <button id="cancelColorBtn" class="color-modal-cancel">취소</button>
+        <button id="saveColorBtn" class="color-modal-save">저장</button>
+      </div>
+
+      <div id="colorGridBox" class="color-grid-box"></div>
+
+      <div class="color-modal-bottom">
+        <div class="color-target-group">
+          <button id="selectBgTargetBtn" class="color-target-btn active" type="button">
+            <span id="bgSwatchSquare" class="color-swatch-square"></span>
+            <span>배경색</span>
+          </button>
+          <button id="selectTextTargetBtn" class="color-target-btn" type="button">
+            <span id="textSwatchSquare" class="color-swatch-square"></span>
+            <span>글씨색</span>
+          </button>
+        </div>
+        <div id="hexDisplayPill" class="hex-display-pill">HEX 000000</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <audio id="silentAudio" loop playsinline></audio>
+  <audio id="bellAudio" playsinline preload="auto"></audio>
+
+  <script>
+    // 8단계 기본 사이클: 집중공부시간 25분 / 휴식시간 5분 × 3 + 집중공부시간 25분 / 긴휴식시간 15분
+    const STEPS = [
+      { label: '집중공부시간', type: 'focus', barClass: 'type-focus', minutes: 25 },
+      { label: '휴식시간', type: 'break', barClass: 'type-short-break', minutes: 5 },
+      { label: '집중공부시간', type: 'focus', barClass: 'type-focus', minutes: 25 },
+      { label: '휴식시간', type: 'break', barClass: 'type-short-break', minutes: 5 },
+      { label: '집중공부시간', type: 'focus', barClass: 'type-focus', minutes: 25 },
+      { label: '휴식시간', type: 'break', barClass: 'type-short-break', minutes: 5 },
+      { label: '집중공부시간', type: 'focus', barClass: 'type-focus', minutes: 25 },
+      { label: '긴휴식시간', type: 'break', barClass: 'type-long-break', minutes: 15 }
+    ];
+
+    const STUDY_SEC_KEY = 'pomodoro_study_seconds_2026_2027_v13';
+    const BREAK_SEC_KEY = 'pomodoro_break_seconds_2026_2027_v13';
+    const OLD_MIN_KEY = 'pomodoro_study_minutes_2026_2027_v13';
+    const PREF_KEY = 'pomodoro_prefs_v14';
+
+    let currentStepIdx = 0;
+    let sessionTotalSeconds = STEPS[0].minutes * 60;
+    let remainingSeconds = sessionTotalSeconds;
+    let savedSecondsThisSession = 0;
+    let endTime = null;
+    let timerId = null;
+    let isRunning = false;
+    let isMuted = true;
+    let wakeLock = null;
+    let isDraggingDial = false;
+    let timeDisplayMode = 'hm';
+    let lastArtworkKey = '';
+
+    // 테마 색상 상태 (기본값: 검정 배경 #000000, 흰색 글씨 #FFFFFF)
+    let savedBgColor = '#000000';
+    let savedTextColor = '#FFFFFF';
+    let pendingBgColor = '#000000';
+    let pendingTextColor = '#FFFFFF';
+    let activeColorTarget = 'bg'; // 'bg' | 'text'
+
+    const now = new Date();
+    let viewYear = (now.getFullYear() === 2026 || now.getFullYear() === 2027) ? now.getFullYear() : 2026;
+    let viewMonth = (now.getFullYear() === 2026 || now.getFullYear() === 2027) ? now.getMonth() : 11;
+
+    const $ = (id) => document.getElementById(id);
+    const timerView = $('timerView');
+    const statsView = $('statsView');
+    const closeAppBtn = $('closeAppBtn');
+    const muteToggleBtn = $('muteToggleBtn');
+    const previewSoundBtn = $('previewSoundBtn');
+    const dialSvg = $('dialSvg');
+    const sectorPath = $('sectorPath');
+    const ticksGroup = $('ticksGroup');
+    const numbersGroup = $('numbersGroup');
+    const knobGroup = $('knobGroup');
+    const openStatsBtn = $('openStatsBtn');
+    const backToTimerBtn = $('backToTimerBtn');
+    const sessionPill = $('sessionPill');
+    const stepBarsRow = $('stepBarsRow');
+    const autoNextToggle = $('autoNextToggle');
+    const resetBtn = $('resetBtn');
+    const startPauseBtn = $('startPauseBtn');
+    const skipBtn = $('skipBtn');
+
+    // 통계 화면 요소
+    const todayStudyDisplay = $('todayStudyDisplay');
+    const todayBreakDisplay = $('todayBreakDisplay');
+    const monthSectionHeading = $('monthSectionHeading');
+    const prevMonthBtn = $('prevMonthBtn');
+    const nextMonthBtn = $('nextMonthBtn');
+    const calDaysGrid = $('calDaysGrid');
+    const monthTotalDisplay = $('monthTotalDisplay');
+    const year2026Display = $('year2026Display');
+    const year2027Display = $('year2027Display');
+    const resetAllOrTodayBtn = $('resetAllOrTodayBtn');
+    const toggleFormatBtn = $('toggleFormatBtn');
+    const openColorPickerBtn = $('openColorPickerBtn');
+    const resetAllModal = $('resetAllModal');
+    const confirmResetAllYes = $('confirmResetAllYes');
+    const confirmResetAllNo = $('confirmResetAllNo');
+
+    // 색상 선택 모달 요소
+    const colorPickerModal = $('colorPickerModal');
+    const cancelColorBtn = $('cancelColorBtn');
+    const saveColorBtn = $('saveColorBtn');
+    const colorGridBox = $('colorGridBox');
+    const selectBgTargetBtn = $('selectBgTargetBtn');
+    const selectTextTargetBtn = $('selectTextTargetBtn');
+    const bgSwatchSquare = $('bgSwatchSquare');
+    const textSwatchSquare = $('textSwatchSquare');
+    const hexDisplayPill = $('hexDisplayPill');
+
+    const toastEl = $('toast');
+    const silentAudio = $('silentAudio');
+    const bellAudio = $('bellAudio');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    // =========================================================
+    // 배경색 / 글씨색 계산 및 적용
+    // =========================================================
+    function normalizeHex(hex) {
+      if (!hex) return '#000000';
+      let h = hex.trim().toUpperCase();
+      if (!h.startsWith('#')) h = '#' + h;
+      if (h.length === 4) {
+        h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
+      }
+      return /^#[0-9A-F]{6}$/.test(h) ? h : '#000000';
+    }
+
+    function hexToRgb(hex) {
+      const h = normalizeHex(hex).slice(1);
+      return {
+        r: parseInt(h.slice(0, 2), 16),
+        g: parseInt(h.slice(2, 4), 16),
+        b: parseInt(h.slice(4, 6), 16)
+      };
+    }
+
+    function mixHex(hex1, hex2, ratio) {
+      const c1 = hexToRgb(hex1);
+      const c2 = hexToRgb(hex2);
+      const r = Math.round(c1.r * (1 - ratio) + c2.r * ratio);
+      const g = Math.round(c1.g * (1 - ratio) + c2.g * ratio);
+      const b = Math.round(c1.b * (1 - ratio) + c2.b * ratio);
+      return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+
+    function hexWithAlpha(hex, alpha) {
+      const { r, g, b } = hexToRgb(hex);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function getLuminance(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    }
+
+    function applyThemeColors(bgHex, textHex) {
+      const bg = normalizeHex(bgHex);
+      const txt = normalizeHex(textHex);
+      const root = document.documentElement.style;
+
+      if (bg === '#000000' && txt === '#FFFFFF') {
+        root.setProperty('--bg-black', '#000000');
+        root.setProperty('--bg-panel', '#060b14');
+        root.setProperty('--bg-subpanel', '#09111f');
+        root.setProperty('--bg-btn', '#0a1424');
+        root.setProperty('--bg-cal-head', '#0a1426');
+        root.setProperty('--text-white', '#f8fafc');
+        root.setProperty('--text-main', '#ffffff');
+        root.setProperty('--text-sub', '#9bc9ff');
+        root.setProperty('--text-body', '#cbd5e1');
+        root.setProperty('--text-muted', '#7c8da6');
+        root.setProperty('--cal-zero-text', '#64748b');
+        root.setProperty('--dial-num-color', '#8bb8f8');
+      } else {
+        const isDarkBg = getLuminance(bg) < 0.5;
+        const panelBg = isDarkBg ? mixHex(bg, '#FFFFFF', 0.06) : mixHex(bg, '#000000', 0.04);
+        const subpanelBg = isDarkBg ? mixHex(bg, '#FFFFFF', 0.10) : mixHex(bg, '#000000', 0.07);
+        const btnBg = isDarkBg ? mixHex(bg, '#FFFFFF', 0.12) : mixHex(bg, '#000000', 0.09);
+
+        root.setProperty('--bg-black', bg);
+        root.setProperty('--bg-panel', panelBg);
+        root.setProperty('--bg-subpanel', subpanelBg);
+        root.setProperty('--bg-btn', btnBg);
+        root.setProperty('--bg-cal-head', subpanelBg);
+
+        root.setProperty('--text-white', txt);
+        root.setProperty('--text-main', txt);
+        root.setProperty('--text-sub', txt);
+        root.setProperty('--text-body', hexWithAlpha(txt, 0.88));
+        root.setProperty('--text-muted', hexWithAlpha(txt, 0.65));
+        root.setProperty('--cal-zero-text', hexWithAlpha(txt, 0.45));
+        root.setProperty('--dial-num-color', txt);
+      }
+    }
+
+    // 12열 × 10행 Apple 스타일 색상 격자 팔레트 생성 (IMG_2399 기준)
+    const PALETTE_COLORS = (function buildPaletteGrid() {
+      const rows = 10;
+      const grays = [
+        '#000000', '#1C1C1E', '#3A3A3C', '#545456', '#6E6E73',
+        '#8E8E93', '#AEAEB2', '#C7C7CC', '#E5E5EA', '#FFFFFF'
+      ];
+      // 11개 색상 열 (진빨강 ~ 분홍/마젠타)
+      const hues = [0, 18, 34, 46, 56, 78, 126, 192, 224, 268, 318];
+      const lightnessStops = [16, 23, 31, 40, 49, 58, 67, 76, 85, 93];
+      const satStops = [88, 90, 92, 95, 96, 94, 90, 86, 82, 78];
+
+      function hslToHex(h, s, l) {
+        s /= 100;
+        l /= 100;
+        const k = (n) => (n + h / 30) % 12;
+        const a = s * Math.min(l, 1 - l);
+        const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+        const toHex = (x) => Math.round(x * 255).toString(16).padStart(2, '0').toUpperCase();
+        return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
+      }
+
+      const grid = [];
+      for (let r = 0; r < rows; r++) {
+        grid.push(grays[r]);
+        for (let c = 0; c < hues.length; c++) {
+          grid.push(hslToHex(hues[c], satStops[r], lightnessStops[r]));
+        }
+      }
+      return grid;
+    })();
+
+    function renderColorGrid() {
+      const currentTargetColor = activeColorTarget === 'bg' ? pendingBgColor : pendingTextColor;
+      colorGridBox.innerHTML = '';
+
+      PALETTE_COLORS.forEach((hex) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'color-cell';
+        if (hex === '#FFFFFF') btn.classList.add('is-white');
+        if (hex === currentTargetColor) btn.classList.add('selected');
+        btn.style.backgroundColor = hex;
+        btn.setAttribute('aria-label', hex);
+
+        btn.addEventListener('click', () => {
+          if (activeColorTarget === 'bg') {
+            pendingBgColor = hex;
+          } else {
+            pendingTextColor = hex;
+          }
+          updateColorPickerUI();
+        });
+
+        colorGridBox.appendChild(btn);
+      });
+    }
+
+    function updateColorPickerUI() {
+      bgSwatchSquare.style.backgroundColor = pendingBgColor;
+      textSwatchSquare.style.backgroundColor = pendingTextColor;
+
+      if (activeColorTarget === 'bg') {
+        selectBgTargetBtn.classList.add('active');
+        selectTextTargetBtn.classList.remove('active');
+        hexDisplayPill.textContent = `HEX ${pendingBgColor.replace('#', '')}`;
+      } else {
+        selectTextTargetBtn.classList.add('active');
+        selectBgTargetBtn.classList.remove('active');
+        hexDisplayPill.textContent = `HEX ${pendingTextColor.replace('#', '')}`;
+      }
+
+      renderColorGrid();
+    }
+
+    openColorPickerBtn.addEventListener('click', () => {
+      pendingBgColor = savedBgColor;
+      pendingTextColor = savedTextColor;
+      activeColorTarget = 'bg';
+      updateColorPickerUI();
+      colorPickerModal.classList.add('open');
+    });
+
+    selectBgTargetBtn.addEventListener('click', () => {
+      activeColorTarget = 'bg';
+      updateColorPickerUI();
+    });
+
+    selectTextTargetBtn.addEventListener('click', () => {
+      activeColorTarget = 'text';
+      updateColorPickerUI();
+    });
+
+    cancelColorBtn.addEventListener('click', () => {
+      colorPickerModal.classList.remove('open');
+    });
+
+    colorPickerModal.addEventListener('click', (e) => {
+      if (e.target === colorPickerModal) {
+        colorPickerModal.classList.remove('open');
+      }
+    });
+
+    saveColorBtn.addEventListener('click', () => {
+      savedBgColor = pendingBgColor;
+      savedTextColor = pendingTextColor;
+      applyThemeColors(savedBgColor, savedTextColor);
+      savePrefs();
+      colorPickerModal.classList.remove('open');
+      showToast('배경색과 글씨색이 저장되었습니다.');
+    });
+
+    // =========================================================
+    // 데이터 저장 및 로드
+    // =========================================================
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadMap(key) {
+      try {
+        return JSON.parse(localStorage.getItem(key)) || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function loadStudyMap() {
+      const map = loadMap(STUDY_SEC_KEY);
+      try {
+        const old = JSON.parse(localStorage.getItem(OLD_MIN_KEY));
+        if (old && Object.keys(old).length > 0) {
+          for (const k in old) {
+            if (!map[k]) map[k] = old[k] * 60;
+          }
+          localStorage.setItem(STUDY_SEC_KEY, JSON.stringify(map));
+          localStorage.removeItem(OLD_MIN_KEY);
+        }
+      } catch (e) {}
+      return map;
+    }
+
+    function loadBreakMap() {
+      return loadMap(BREAK_SEC_KEY);
+    }
+
+    function commitUnsavedSessionTime() {
+      const step = STEPS[currentStepIdx];
+      const elapsed = Math.max(0, sessionTotalSeconds - remainingSeconds);
+      const delta = Math.max(0, elapsed - savedSecondsThisSession);
+      if (delta > 0) {
+        const todayKey = getTodayKey();
+        if (step.type === 'focus') {
+          const sMap = loadStudyMap();
+          sMap[todayKey] = (sMap[todayKey] || 0) + delta;
+          localStorage.setItem(STUDY_SEC_KEY, JSON.stringify(sMap));
+        } else {
+          const bMap = loadBreakMap();
+          bMap[todayKey] = (bMap[todayKey] || 0) + delta;
+          localStorage.setItem(BREAK_SEC_KEY, JSON.stringify(bMap));
+        }
+        savedSecondsThisSession += delta;
+      }
+      return delta;
+    }
+
+    function handleSaveAndCloseApp() {
+      if (isRunning && endTime) {
+        remainingSeconds = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+      }
+      pauseTimer(false);
+      commitUnsavedSessionTime();
+
+      try { window.close(); } catch (e) {}
+      try { window.open('', '_self').close(); } catch (e) {}
+
+      setTimeout(() => {
+        window.location.href = 'shortcuts://';
+      }, 100);
+    }
+
+    closeAppBtn.addEventListener('click', handleSaveAndCloseApp);
+
+    window.addEventListener('pagehide', () => {
+      if (isRunning && endTime) {
+        remainingSeconds = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+      }
+      commitUnsavedSessionTime();
+    });
+
+    // 환경설정 불러오기 (음소거는 항상 기본값 true)
+    function loadPrefs() {
+      isMuted = true;
+      try {
+        const p = JSON.parse(localStorage.getItem(PREF_KEY)) || {};
+        if (typeof p.autoNext === 'boolean') autoNextToggle.checked = p.autoNext;
+        if (p.timeDisplayMode === 'hm' || p.timeDisplayMode === 'colon') {
+          timeDisplayMode = p.timeDisplayMode;
+        }
+        if (p.bgColor) savedBgColor = normalizeHex(p.bgColor);
+        if (p.textColor) savedTextColor = normalizeHex(p.textColor);
+      } catch (e) {}
+      applyThemeColors(savedBgColor, savedTextColor);
+      updateSoundUI();
+    }
+
+    function savePrefs() {
+      localStorage.setItem(PREF_KEY, JSON.stringify({
+        autoNext: autoNextToggle.checked,
+        timeDisplayMode,
+        bgColor: savedBgColor,
+        textColor: savedTextColor
+      }));
+    }
+
+    autoNextToggle.addEventListener('change', savePrefs);
+
+    // =========================================================
+    // 오디오 초기화 & iPadOS 백그라운드/타이머 종료 벨소리 보장
+    // =========================================================
+    let sharedAudioCtx = null;
+    let bellUnlocked = false;
+
+    function getSharedAudioCtx() {
+      if (!sharedAudioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+      return sharedAudioCtx;
+    }
+
+    // 3화음 벨소리 WAV 데이터를 미리 생성하여 HTML5 <audio>로 재생 (iPad 잠금화면/백그라운드에서도 재생)
+    (function initBellWavAudio() {
+      const sampleRate = 22050;
+      const duration = 1.45;
+      const numSamples = Math.floor(sampleRate * duration);
+      const buffer = new ArrayBuffer(44 + numSamples * 2);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+
+      const notes = [
+        { freq: 1046.50, start: 0.00 }, // C6
+        { freq: 1318.51, start: 0.16 }, // E6
+        { freq: 1567.98, start: 0.32 }  // G6
+      ];
+
+      for (let i = 0; i < numSamples; i++) {
+        const t = i / sampleRate;
+        let sample = 0;
+        for (let n = 0; n < notes.length; n++) {
+          const dt = t - notes[n].start;
+          if (dt >= 0) {
+            const attack = Math.min(1, dt / 0.015);
+            const decay = Math.exp(-dt * 4.2);
+            const env = attack * decay;
+            const fundamental = Math.sin(2 * Math.PI * notes[n].freq * dt);
+            const overtone = 0.22 * Math.sin(2 * Math.PI * notes[n].freq * 2 * dt);
+            sample += 0.34 * env * (fundamental + overtone);
+          }
+        }
+        sample = Math.max(-1, Math.min(1, sample));
+        view.setInt16(44 + i * 2, Math.round(sample * 32767), true);
+      }
+
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      bellAudio.src = 'data:audio/wav;base64,' + btoa(binary);
+    })();
+
+    function unlockAudioOnGesture() {
+      getSharedAudioCtx();
+      if (!bellUnlocked && bellAudio) {
+        bellAudio.muted = true;
+        const p = bellAudio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            bellAudio.pause();
+            bellAudio.currentTime = 0;
+            bellAudio.muted = false;
+            bellUnlocked = true;
+          }).catch(() => {
+            bellAudio.muted = false;
+          });
+        } else {
+          bellAudio.muted = false;
+        }
+      }
+    }
+
+    function updateSoundUI() {
+      if (isMuted) {
+        muteToggleBtn.textContent = '음소거됨';
+        muteToggleBtn.classList.remove('unmuted');
+      } else {
+        muteToggleBtn.textContent = '벨소리 켜짐';
+        muteToggleBtn.classList.add('unmuted');
+      }
+    }
+
+    muteToggleBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      updateSoundUI();
+      if (!isMuted) {
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission().catch(() => {});
+        }
+        playBellChime(true);
+      }
+    });
+
+    function playOscillatorFallback() {
+      try {
+        const ctx = getSharedAudioCtx();
+        if (!ctx) return;
+        const startPlay = () => {
+          [1046.5, 1318.51, 1567.98].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.16);
+            gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.32, ctx.currentTime + idx * 0.16 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.16 + 0.95);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + idx * 0.16);
+            osc.stop(ctx.currentTime + idx * 0.16 + 1.0);
+          });
+        };
+        if (ctx.state === 'suspended') {
+          ctx.resume().then(startPlay).catch(() => {});
+        } else {
+          startPlay();
+        }
+      } catch (e) {}
+    }
+
+    function playBellChime(force = false, titleText = '') {
+      if (isMuted && !force) return;
+
+      if (!force && titleText && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('뽀모도로 학습 타이머', {
+            body: titleText,
+            silent: false
+          });
+        } catch (e) {}
+      }
+
+      try {
+        bellAudio.muted = false;
+        bellAudio.volume = 1.0;
+        bellAudio.currentTime = 0;
+        const playPromise = bellAudio.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise.then(() => {
+            bellUnlocked = true;
+          }).catch(() => {
+            playOscillatorFallback();
+          });
+        }
+      } catch (e) {
+        playOscillatorFallback();
+      }
+    }
+
+    previewSoundBtn.addEventListener('click', () => {
+      playBellChime(true);
+      showToast('알림 벨소리 미리 듣기');
+    });
+
+    // Wake Lock & 잠금화면 실시간 타이머(MediaSession)
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator)) return;
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+      } catch (e) {}
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && isRunning) {
+        requestWakeLock();
+        tickTimer();
+      }
+    });
+
+    (function initSilentAudio() {
+      const sr = 8000, buf = new ArrayBuffer(44 + sr), v = new DataView(buf);
+      const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      w(0,'RIFF'); v.setUint32(4,36+sr,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true);
+      v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr,true); v.setUint16(32,1,true); v.setUint16(34,8,true);
+      w(36,'data'); v.setUint32(40,sr,true);
+      for (let i = 44; i < 44 + sr; i++) v.setUint8(i, 128);
+      let bin = ''; const b = new Uint8Array(buf);
+      for (let i = 0; i < b.byteLength; i++) bin += String.fromCharCode(b[i]);
+      silentAudio.src = 'data:audio/wav;base64,' + btoa(bin);
+    })();
+
+    // 깔끔한 부채꼴 파이 차트 썸네일 생성
+    function buildLockScreenPieArtwork(fraction) {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#d9e1f0';
+      ctx.fillRect(0, 0, size, size);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = 194;
+      const clamped = Math.min(1, Math.max(0, fraction));
+
+      if (clamped > 0.002) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        const startAngle = -Math.PI / 2;
+        const endAngle = startAngle + clamped * Math.PI * 2;
+        ctx.arc(cx, cy, radius, startAngle, endAngle, false);
+        ctx.closePath();
+        ctx.fillStyle = '#4c5368';
+        ctx.fill();
+      }
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function updateMediaSession(forceMetadata = false) {
+      const step = STEPS[currentStepIdx];
+      const mm = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+      const ss = String(remainingSeconds % 60).padStart(2, '0');
+      const lockTitle = `${step.label} ${mm}:${ss}`;
+
+      document.title = `${lockTitle} · 뽀모도로 타이머`;
+
+      if (!('mediaSession' in navigator)) return;
+
+      const fraction = Math.min(1, Math.max(0, remainingSeconds / 3600));
+      const minuteBucket = Math.ceil(remainingSeconds / 60);
+      const artKey = `${currentStepIdx}_${minuteBucket}_${isRunning}`;
+
+      if (forceMetadata || artKey !== lastArtworkKey) {
+        lastArtworkKey = artKey;
+        const artUrl = buildLockScreenPieArtwork(fraction);
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: lockTitle,
+          artist: `${isRunning ? '진행 중' : '일시 정지'} · 뽀모도로 타이머`,
+          album: '공부 타이머',
+          artwork: [{ src: artUrl, sizes: '512x512', type: 'image/png' }]
+        });
+      }
+
+      navigator.mediaSession.playbackState = isRunning ? 'playing' : 'paused';
+
+      if (typeof navigator.mediaSession.setPositionState === 'function') {
+        try {
+          const duration = Math.max(1, sessionTotalSeconds);
+          const position = Math.min(duration, Math.max(0, duration - remainingSeconds));
+          navigator.mediaSession.setPositionState({
+            duration,
+            playbackRate: isRunning ? 1 : 0,
+            position
+          });
+        } catch (e) {}
+      }
+    }
+
+    // 잠금화면 >> 버튼: 집중공부시간 -> 휴식시간 -> 긴휴식시간 순 전환
+    function cycleSessionFromLockScreen() {
+      const wasRunning = isRunning;
+      pauseTimer(true);
+
+      const curLabel = STEPS[currentStepIdx].label;
+      if (curLabel === '집중공부시간') {
+        currentStepIdx = 1;
+      } else if (curLabel === '휴식시간') {
+        currentStepIdx = 7;
+      } else {
+        currentStepIdx = 0;
+      }
+
+      sessionTotalSeconds = STEPS[currentStepIdx].minutes * 60;
+      remainingSeconds = sessionTotalSeconds;
+      savedSecondsThisSession = 0;
+      lastArtworkKey = '';
+      renderTimerUI(true);
+
+      if (wasRunning) {
+        startTimer();
+      }
+    }
+
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.setActionHandler('play', () => {
+        if (!isRunning) startTimer();
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        if (isRunning) pauseTimer(true);
+      });
+      navigator.mediaSession.setActionHandler('nexttrack', () => {
+        cycleSessionFromLockScreen();
+      });
+      navigator.mediaSession.setActionHandler('previoustrack', null);
+    }
+
+    // 원형 다이얼 구성
+    const CX = 250, CY = 250, R_SECTOR = 186, R_NUM = 228;
+
+    (function buildDialFace() {
+      for (let m = 0; m < 60; m++) {
+        const isMajor = m % 5 === 0;
+        const angleRad = ((m / 60) * 360 - 90) * (Math.PI / 180);
+        const rInner = R_SECTOR;
+        const rOuter = isMajor ? 204 : 196;
+        const x1 = CX + rInner * Math.cos(angleRad);
+        const y1 = CY + rInner * Math.sin(angleRad);
+        const x2 = CX + rOuter * Math.cos(angleRad);
+        const y2 = CY + rOuter * Math.sin(angleRad);
+
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', x1.toFixed(2));
+        line.setAttribute('y1', y1.toFixed(2));
+        line.setAttribute('x2', x2.toFixed(2));
+        line.setAttribute('y2', y2.toFixed(2));
+        line.setAttribute('stroke', isMajor ? '#8bb8f8' : '#3a527a');
+        line.setAttribute('stroke-width', isMajor ? '2.5' : '1.5');
+        line.setAttribute('stroke-linecap', 'round');
+        ticksGroup.appendChild(line);
+
+        if (isMajor) {
+          const nx = CX + R_NUM * Math.cos(angleRad);
+          const ny = CY + R_NUM * Math.sin(angleRad);
+          const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          txt.setAttribute('x', nx.toFixed(2));
+          txt.setAttribute('y', ny.toFixed(2));
+          txt.setAttribute('class', 'dial-number');
+          txt.textContent = String(m);
+          numbersGroup.appendChild(txt);
+        }
+      }
+    })();
+
+    function updateDialVisual() {
+      const fraction = Math.min(1, Math.max(0, remainingSeconds / 3600));
+      const angleDeg = fraction * 360;
+      const endAngleRad = (angleDeg - 90) * (Math.PI / 180);
+
+      const kx = CX + R_SECTOR * Math.cos(endAngleRad);
+      const ky = CY + R_SECTOR * Math.sin(endAngleRad);
+      knobGroup.setAttribute('transform', `translate(${kx.toFixed(2)}, ${ky.toFixed(2)})`);
+
+      const step = STEPS[currentStepIdx];
+      sectorPath.setAttribute('fill', step.type === 'focus' ? '#3298f8' : '#38bdf8');
+
+      if (fraction <= 0.0005) {
+        sectorPath.setAttribute('d', '');
+      } else if (fraction >= 0.9995) {
+        sectorPath.setAttribute('d', `M ${CX} ${CY - R_SECTOR} A ${R_SECTOR} ${R_SECTOR} 0 1 1 ${CX - 0.01} ${CY - R_SECTOR} Z`);
+      } else {
+        const xStart = CX;
+        const yStart = CY - R_SECTOR;
+        const largeArc = angleDeg > 180 ? 1 : 0;
+        const d = `M ${CX} ${CY} L ${xStart} ${yStart} A ${R_SECTOR} ${R_SECTOR} 0 ${largeArc} 1 ${kx.toFixed(2)} ${ky.toFixed(2)} Z`;
+        sectorPath.setAttribute('d', d);
+      }
+    }
+
+    function setMinutesFromPointer(clientX, clientY) {
+      if (isRunning) return;
+      const rect = dialSvg.getBoundingClientRect();
+      const px = ((clientX - rect.left) / rect.width) * 500;
+      const py = ((clientY - rect.top) / rect.height) * 500;
+      let deg = Math.atan2(py - CY, px - CX) * (180 / Math.PI) + 90;
+      if (deg < 0) deg += 360;
+      let mins = Math.round((deg / 360) * 60);
+      if (mins <= 0) mins = 60;
+      commitUnsavedSessionTime();
+      sessionTotalSeconds = mins * 60;
+      remainingSeconds = sessionTotalSeconds;
+      savedSecondsThisSession = 0;
+      renderTimerUI(true);
+    }
+
+    dialSvg.addEventListener('pointerdown', (e) => {
+      if (isRunning) return;
+      isDraggingDial = true;
+      dialSvg.setPointerCapture(e.pointerId);
+      setMinutesFromPointer(e.clientX, e.clientY);
+    });
+
+    dialSvg.addEventListener('pointermove', (e) => {
+      if (!isDraggingDial) return;
+      setMinutesFromPointer(e.clientX, e.clientY);
+    });
+
+    dialSvg.addEventListener('pointerup', (e) => {
+      if (isDraggingDial) {
+        isDraggingDial = false;
+        dialSvg.releasePointerCapture(e.pointerId);
+      }
+    });
+
+    function goToStep(stepIdx) {
+      if (stepIdx < 0 || stepIdx >= STEPS.length || stepIdx === currentStepIdx) return;
+      pauseTimer(true);
+      currentStepIdx = stepIdx;
+      sessionTotalSeconds = STEPS[currentStepIdx].minutes * 60;
+      remainingSeconds = sessionTotalSeconds;
+      savedSecondsThisSession = 0;
+      renderTimerUI(true);
+      showToast(`${currentStepIdx + 1}/8단계 · ${STEPS[currentStepIdx].label} (${STEPS[currentStepIdx].minutes}분)`);
+    }
+
+    function renderTimerUI(forceMediaMeta = false) {
+      const step = STEPS[currentStepIdx];
+      const mm = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+      const ss = String(remainingSeconds % 60).padStart(2, '0');
+
+      sessionPill.textContent = `${step.label} ${mm}:${ss}`;
+
+      if (isRunning) {
+        startPauseBtn.innerHTML = `
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="#ffffff">
+            <rect x="5" y="4" width="5" height="16" rx="1.2" />
+            <rect x="14" y="4" width="5" height="16" rx="1.2" />
+          </svg>
+          <span>일시 정지</span>
+        `;
+        startPauseBtn.classList.add('running');
+      } else {
+        startPauseBtn.innerHTML = `
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="#ffffff">
+            <polygon points="6,4 20,12 6,20" />
+          </svg>
+          <span>${step.label} 시작</span>
+        `;
+        startPauseBtn.classList.remove('running');
+      }
+
+      const barsHtml = STEPS.map((s, idx) => {
+        const stateCls = idx < currentStepIdx ? ' done' : (idx === currentStepIdx ? ' active' : '');
+        return `<span class="step-bar ${s.barClass}${stateCls}" data-step-idx="${idx}" title="${idx + 1}단계: ${s.label} (${s.minutes}분)"></span>`;
+      }).join('');
+      stepBarsRow.innerHTML = `${barsHtml}<span class="step-capsule-divider"></span><span class="step-count-badge">${currentStepIdx + 1}/8</span>`;
+
+      stepBarsRow.querySelectorAll('.step-bar').forEach((barEl) => {
+        barEl.addEventListener('click', () => {
+          const idx = Number(barEl.getAttribute('data-step-idx'));
+          goToStep(idx);
+        });
+      });
+
+      updateDialVisual();
+      updateMediaSession(forceMediaMeta);
+    }
+
+    function tickTimer() {
+      if (!isRunning || !endTime) return;
+      const diff = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+      remainingSeconds = diff;
+
+      if (remainingSeconds > 0) {
+        renderTimerUI(false);
+      } else {
+        const finishedStep = STEPS[currentStepIdx];
+        commitUnsavedSessionTime();
+        playBellChime(false, `${finishedStep.label}이 완료되었습니다.`);
+        showToast(`${finishedStep.label} 완료`);
+        nextStep(autoNextToggle.checked);
+      }
+    }
+
+    function startTimer() {
+      if (isRunning) return;
+      unlockAudioOnGesture();
+      if (remainingSeconds <= 0) {
+        remainingSeconds = sessionTotalSeconds;
+        savedSecondsThisSession = 0;
+      }
+      isRunning = true;
+      endTime = Date.now() + remainingSeconds * 1000;
+      requestWakeLock();
+      silentAudio.play().catch(() => {});
+      timerId = setInterval(tickTimer, 250);
+      renderTimerUI(true);
+    }
+
+    function pauseTimer(commitNow = true) {
+      if (isRunning && endTime) {
+        remainingSeconds = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+      }
+      isRunning = false;
+      endTime = null;
+      clearInterval(timerId);
+      timerId = null;
+      silentAudio.pause();
+      if (commitNow) commitUnsavedSessionTime();
+      renderTimerUI(true);
+    }
+
+    function resetTimer() {
+      pauseTimer(true);
+      sessionTotalSeconds = STEPS[currentStepIdx].minutes * 60;
+      remainingSeconds = sessionTotalSeconds;
+      savedSecondsThisSession = 0;
+      renderTimerUI(true);
+    }
+
+    function nextStep(autoStart = false) {
+      pauseTimer(true);
+      currentStepIdx = (currentStepIdx + 1) % STEPS.length;
+      sessionTotalSeconds = STEPS[currentStepIdx].minutes * 60;
+      remainingSeconds = sessionTotalSeconds;
+      savedSecondsThisSession = 0;
+      renderTimerUI(true);
+      if (autoStart) startTimer();
+    }
+
+    startPauseBtn.addEventListener('click', () => {
+      if (isRunning) pauseTimer(true);
+      else startTimer();
+    });
+
+    resetBtn.addEventListener('click', resetTimer);
+    skipBtn.addEventListener('click', () => nextStep(false));
+
+    // =========================================================
+    // 오늘의 통계 화면 렌더링 (시간·분 기본 / 00:00 및 000:00 전환)
+    // =========================================================
+    function formatHmText(totalMins) {
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      if (h > 0 && m > 0) return `${h}시간 ${m}분`;
+      if (h > 0) return `${h}시간`;
+      return `${m}분`;
+    }
+
+    function formatDailyTime(totalSec) {
+      if (!totalSec || totalSec <= 0) return '-';
+      const totalMins = Math.floor(totalSec / 60);
+      if (timeDisplayMode === 'hm') {
+        return formatHmText(totalMins);
+      }
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatTotalTime(totalSec) {
+      if (!totalSec || totalSec <= 0) return '-';
+      const totalMins = Math.floor(totalSec / 60);
+      if (timeDisplayMode === 'hm') {
+        return formatHmText(totalMins);
+      }
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      return `${String(h).padStart(3, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function renderStatsPage() {
+      if (isRunning && endTime) {
+        remainingSeconds = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+      }
+      commitUnsavedSessionTime();
+
+      const studyMap = loadStudyMap();
+      const breakMap = loadBreakMap();
+      const todayKey = getTodayKey();
+
+      todayStudyDisplay.textContent = formatDailyTime(studyMap[todayKey] || 0);
+      todayBreakDisplay.textContent = formatDailyTime(breakMap[todayKey] || 0);
+
+      monthSectionHeading.textContent = `${viewMonth + 1}월 공부 추세`;
+      const prevM = viewMonth === 0 ? 12 : viewMonth;
+      const nextM = viewMonth === 11 ? 1 : viewMonth + 2;
+      prevMonthBtn.textContent = `← ${prevM}월`;
+      nextMonthBtn.textContent = `${nextM}월 →`;
+      prevMonthBtn.disabled = (viewYear === 2026 && viewMonth === 0);
+      nextMonthBtn.disabled = (viewYear === 2027 && viewMonth === 11);
+
+      const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+      const lastRowStartIdx = totalCells - 7;
+      const today = new Date();
+
+      calDaysGrid.innerHTML = '';
+      let monthStudySec = 0;
+
+      for (let cellIdx = 0; cellIdx < totalCells; cellIdx++) {
+        const dayNum = cellIdx - firstDay + 1;
+        const cell = document.createElement('div');
+        const isLastRow = cellIdx >= lastRowStartIdx;
+
+        if (dayNum < 1 || dayNum > daysInMonth) {
+          cell.className = 'cal-day-box empty' + (isLastRow ? ' last-row' : '');
+          calDaysGrid.appendChild(cell);
+          continue;
+        }
+
+        const key = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+        const sec = studyMap[key] || 0;
+        monthStudySec += sec;
+
+        const isToday = today.getFullYear() === viewYear && today.getMonth() === viewMonth && today.getDate() === dayNum;
+        cell.className =
+          'cal-day-box' +
+          (isLastRow ? ' last-row' : '') +
+          (isToday ? ' today' : '') +
+          (sec > 0 ? ' has-study' : ' zero-val');
+
+        cell.innerHTML = `
+          <div class="cal-date-top">${dayNum}</div>
+          <div class="cal-time-bottom">${formatDailyTime(sec)}</div>
+        `;
+
+        cell.addEventListener('click', () => {
+          const curMin = Math.floor(sec / 60);
+          const ans = prompt(`${viewYear}년 ${viewMonth + 1}월 ${dayNum}일 공부 시간(분) 입력:`, String(curMin));
+          if (ans !== null) {
+            const newMin = Math.max(0, parseInt(ans, 10) || 0);
+            const updated = loadStudyMap();
+            if (newMin === 0) delete updated[key];
+            else updated[key] = newMin * 60;
+            localStorage.setItem(STUDY_SEC_KEY, JSON.stringify(updated));
+            renderStatsPage();
+          }
+        });
+
+        calDaysGrid.appendChild(cell);
+      }
+
+      monthTotalDisplay.textContent = formatTotalTime(monthStudySec);
+
+      let sec2026 = 0;
+      let sec2027 = 0;
+      for (const dateKey in studyMap) {
+        if (dateKey.startsWith('2026-')) sec2026 += studyMap[dateKey] || 0;
+        else if (dateKey.startsWith('2027-')) sec2027 += studyMap[dateKey] || 0;
+      }
+      year2026Display.textContent = formatTotalTime(sec2026);
+      year2027Display.textContent = formatTotalTime(sec2027);
+    }
+
+    toggleFormatBtn.addEventListener('click', () => {
+      timeDisplayMode = (timeDisplayMode === 'hm') ? 'colon' : 'hm';
+      savePrefs();
+      renderStatsPage();
+      showToast(timeDisplayMode === 'hm' ? '시간·분 형식으로 전환되었습니다.' : '00:00 / 000:00 형식으로 전환되었습니다.');
+    });
+
+    openStatsBtn.addEventListener('click', () => {
+      renderStatsPage();
+      timerView.classList.add('hidden');
+      statsView.classList.add('open');
+      window.scrollTo(0, 0);
+    });
+
+    backToTimerBtn.addEventListener('click', () => {
+      statsView.classList.remove('open');
+      timerView.classList.remove('hidden');
+      renderTimerUI(false);
+    });
+
+    prevMonthBtn.addEventListener('click', () => {
+      if (viewYear === 2026 && viewMonth === 0) return;
+      if (--viewMonth < 0) { viewMonth = 11; viewYear--; }
+      renderStatsPage();
+    });
+
+    nextMonthBtn.addEventListener('click', () => {
+      if (viewYear === 2027 && viewMonth === 11) return;
+      if (++viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderStatsPage();
+    });
+
+    function resetTodayOnly() {
+      if (isRunning && endTime) {
+        remainingSeconds = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+      }
+      const todayKey = getTodayKey();
+      const sMap = loadStudyMap();
+      const bMap = loadBreakMap();
+      delete sMap[todayKey];
+      delete bMap[todayKey];
+      localStorage.setItem(STUDY_SEC_KEY, JSON.stringify(sMap));
+      localStorage.setItem(BREAK_SEC_KEY, JSON.stringify(bMap));
+      sessionTotalSeconds = STEPS[currentStepIdx].minutes * 60;
+      remainingSeconds = sessionTotalSeconds;
+      savedSecondsThisSession = 0;
+      renderStatsPage();
+      showToast('오늘 기록이 초기화되었습니다.');
+    }
+
+    function resetAllRecords() {
+      pauseTimer(false);
+      localStorage.removeItem(STUDY_SEC_KEY);
+      localStorage.removeItem(BREAK_SEC_KEY);
+      localStorage.removeItem(OLD_MIN_KEY);
+      currentStepIdx = 0;
+      sessionTotalSeconds = STEPS[0].minutes * 60;
+      remainingSeconds = sessionTotalSeconds;
+      savedSecondsThisSession = 0;
+      renderStatsPage();
+      showToast('모든 기록이 초기화되었습니다.');
+    }
+
+    let holdTimer = null;
+    let longPressTriggered = false;
+
+    function startHoldReset(e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      longPressTriggered = false;
+      resetAllOrTodayBtn.classList.add('holding');
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => {
+        longPressTriggered = true;
+        resetAllOrTodayBtn.classList.remove('holding');
+        resetAllModal.classList.add('open');
+      }, 2000);
+    }
+
+    function cancelHoldReset() {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+      resetAllOrTodayBtn.classList.remove('holding');
+    }
+
+    resetAllOrTodayBtn.addEventListener('pointerdown', startHoldReset);
+    resetAllOrTodayBtn.addEventListener('pointerleave', cancelHoldReset);
+    resetAllOrTodayBtn.addEventListener('pointercancel', cancelHoldReset);
+    resetAllOrTodayBtn.addEventListener('pointerup', () => {
+      const wasLongPress = longPressTriggered;
+      cancelHoldReset();
+      if (!wasLongPress) {
+        resetTodayOnly();
+      }
+      longPressTriggered = false;
+    });
+
+    confirmResetAllYes.addEventListener('click', () => {
+      resetAllModal.classList.remove('open');
+      resetAllRecords();
+    });
+
+    confirmResetAllNo.addEventListener('click', () => {
+      resetAllModal.classList.remove('open');
+    });
+
+    // 초기화
+    loadPrefs();
+    renderTimerUI(true);
+  </script>
+</body>
+</html>
